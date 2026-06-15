@@ -1,6 +1,17 @@
 import { create } from 'zustand';
 import type { Exhibit, Exhibition, ChallengeRecord, AppState } from '../types';
-import { loadFromStorage, saveToStorage, generateId, getToday } from '../utils/storage';
+import {
+  loadExhibits,
+  saveExhibits,
+  loadExhibitions,
+  saveExhibitions,
+  loadChallengeRecords,
+  saveChallengeRecords,
+  loadInitialized,
+  saveInitialized,
+  generateId,
+  getToday,
+} from '../utils/storage';
 import { mockExhibits, mockExhibitions } from '../utils/mockData';
 
 interface MuseumStore extends AppState {
@@ -28,11 +39,6 @@ interface MuseumStore extends AppState {
   getAllTags: () => string[];
 }
 
-const STORAGE_KEY_EXHIBITS = 'exhibits';
-const STORAGE_KEY_EXHIBITIONS = 'exhibitions';
-const STORAGE_KEY_CHALLENGES = 'challenges';
-const STORAGE_KEY_INIT = 'initialized';
-
 export const useMuseumStore = create<MuseumStore>((set, get) => ({
   exhibits: [],
   exhibitions: [],
@@ -40,14 +46,14 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
   isInitialized: false,
   
   init: () => {
-    const isInited = loadFromStorage<boolean>(STORAGE_KEY_INIT, false);
+    const isInited = loadInitialized(false);
     
     let exhibits: Exhibit[];
     let exhibitions: Exhibition[];
     
     if (isInited) {
-      exhibits = loadFromStorage<Exhibit[]>(STORAGE_KEY_EXHIBITS, []);
-      exhibitions = loadFromStorage<Exhibition[]>(STORAGE_KEY_EXHIBITIONS, []);
+      exhibits = loadExhibits<Exhibit[]>([]);
+      exhibitions = loadExhibitions<Exhibition[]>([]);
     } else {
       exhibits = mockExhibits;
       exhibitions = mockExhibitions;
@@ -57,12 +63,12 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
         exhibitions[1].exhibitIds = [exhibits[1].id, exhibits[2].id];
       }
       
-      saveToStorage(STORAGE_KEY_EXHIBITS, exhibits);
-      saveToStorage(STORAGE_KEY_EXHIBITIONS, exhibitions);
-      saveToStorage(STORAGE_KEY_INIT, true);
+      saveExhibits(exhibits);
+      saveExhibitions(exhibitions);
+      saveInitialized(true);
     }
     
-    const challengeRecords = loadFromStorage<ChallengeRecord[]>(STORAGE_KEY_CHALLENGES, []);
+    const challengeRecords = loadChallengeRecords<ChallengeRecord[]>([]);
     
     set({
       exhibits,
@@ -88,7 +94,7 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
     
     const updated = [...exhibits, newExhibit];
     set({ exhibits: updated });
-    saveToStorage(STORAGE_KEY_EXHIBITS, updated);
+    saveExhibits(updated);
   },
   
   updateExhibit: (id, updates) => {
@@ -97,7 +103,7 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
       e.id === id ? { ...e, ...updates, updatedAt: Date.now() } : e
     );
     set({ exhibits: updated });
-    saveToStorage(STORAGE_KEY_EXHIBITS, updated);
+    saveExhibits(updated);
   },
   
   deleteExhibit: (id) => {
@@ -110,8 +116,8 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
     }));
     
     set({ exhibits: updatedExhibits, exhibitions: updatedExhibitions });
-    saveToStorage(STORAGE_KEY_EXHIBITS, updatedExhibits);
-    saveToStorage(STORAGE_KEY_EXHIBITIONS, updatedExhibitions);
+    saveExhibits(updatedExhibits);
+    saveExhibitions(updatedExhibitions);
   },
   
   getExhibitById: (id) => {
@@ -130,7 +136,7 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
     
     const updated = [...exhibitions, newExhibition];
     set({ exhibitions: updated });
-    saveToStorage(STORAGE_KEY_EXHIBITIONS, updated);
+    saveExhibitions(updated);
   },
   
   updateExhibition: (id, updates) => {
@@ -139,14 +145,14 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
       e.id === id ? { ...e, ...updates, updatedAt: Date.now() } : e
     );
     set({ exhibitions: updated });
-    saveToStorage(STORAGE_KEY_EXHIBITIONS, updated);
+    saveExhibitions(updated);
   },
   
   deleteExhibition: (id) => {
     const { exhibitions } = get();
     const updated = exhibitions.filter(e => e.id !== id);
     set({ exhibitions: updated });
-    saveToStorage(STORAGE_KEY_EXHIBITIONS, updated);
+    saveExhibitions(updated);
   },
   
   addExhibitToExhibition: (exhibitionId, exhibitId) => {
@@ -158,7 +164,7 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
       return e;
     });
     set({ exhibitions: updated });
-    saveToStorage(STORAGE_KEY_EXHIBITIONS, updated);
+    saveExhibitions(updated);
   },
   
   removeExhibitFromExhibition: (exhibitionId, exhibitId) => {
@@ -170,7 +176,7 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
       return e;
     });
     set({ exhibitions: updated });
-    saveToStorage(STORAGE_KEY_EXHIBITIONS, updated);
+    saveExhibitions(updated);
   },
   
   getExhibitionById: (id) => {
@@ -187,7 +193,7 @@ export const useMuseumStore = create<MuseumStore>((set, get) => ({
     
     const updated = [...challengeRecords, newRecord];
     set({ challengeRecords: updated });
-    saveToStorage(STORAGE_KEY_CHALLENGES, updated);
+    saveChallengeRecords(updated);
   },
   
   getChallengeStats: () => {

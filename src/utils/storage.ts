@@ -1,8 +1,19 @@
-const STORAGE_KEY = 'museum-curator-data';
+const STORAGE_PREFIX = 'museum-curator-data';
 
-export function loadFromStorage<T>(key: string, defaultValue: T): T {
+const StorageKeys = {
+  EXHIBITS: 'exhibits',
+  EXHIBITIONS: 'exhibitions',
+  CHALLENGES: 'challenges',
+  INITIALIZED: 'initialized',
+} as const;
+
+function getPrefixedKey(key: string): string {
+  return `${STORAGE_PREFIX}-${key}`;
+}
+
+function loadFromStorage<T>(key: string, defaultValue: T): T {
   try {
-    const stored = localStorage.getItem(`${STORAGE_KEY}-${key}`);
+    const stored = localStorage.getItem(getPrefixedKey(key));
     if (stored) {
       return JSON.parse(stored) as T;
     }
@@ -12,16 +23,67 @@ export function loadFromStorage<T>(key: string, defaultValue: T): T {
   return defaultValue;
 }
 
-export function saveToStorage<T>(key: string, value: T): void {
+function saveToStorage<T>(key: string, value: T): void {
   try {
-    localStorage.setItem(`${STORAGE_KEY}-${key}`, JSON.stringify(value));
+    localStorage.setItem(getPrefixedKey(key), JSON.stringify(value));
   } catch (e) {
     console.error('Failed to save to storage:', e);
   }
 }
 
-export function removeFromStorage(key: string): void {
-  localStorage.removeItem(`${STORAGE_KEY}-${key}`);
+function removeFromStorage(key: string): void {
+  localStorage.removeItem(getPrefixedKey(key));
+}
+
+export function loadExhibits<T>(defaultValue: T): T {
+  return loadFromStorage(StorageKeys.EXHIBITS, defaultValue);
+}
+
+export function saveExhibits<T>(value: T): void {
+  saveToStorage(StorageKeys.EXHIBITS, value);
+}
+
+export function loadExhibitions<T>(defaultValue: T): T {
+  return loadFromStorage(StorageKeys.EXHIBITIONS, defaultValue);
+}
+
+export function saveExhibitions<T>(value: T): void {
+  saveToStorage(StorageKeys.EXHIBITIONS, value);
+}
+
+export function loadChallengeRecords<T>(defaultValue: T): T {
+  return loadFromStorage(StorageKeys.CHALLENGES, defaultValue);
+}
+
+export function saveChallengeRecords<T>(value: T): void {
+  saveToStorage(StorageKeys.CHALLENGES, value);
+}
+
+export function loadInitialized(defaultValue: boolean): boolean {
+  return loadFromStorage(StorageKeys.INITIALIZED, defaultValue);
+}
+
+export function saveInitialized(value: boolean): void {
+  saveToStorage(StorageKeys.INITIALIZED, value);
+}
+
+const THEME_KEY = 'theme';
+
+export function loadTheme(): string | null {
+  try {
+    return localStorage.getItem(THEME_KEY);
+  } catch (e) {
+    console.error('Failed to load theme from storage:', e);
+    return null;
+  }
+}
+
+export function saveTheme(theme: string): void {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (e) {
+    console.error('Failed to save theme to storage:', e);
+  }
 }
 
 export function generateId(): string {
